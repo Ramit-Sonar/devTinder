@@ -20,7 +20,7 @@ authRouter.post("/signUp", async (req, res) => {
 
         // Check whether the user already exists
         const existingUser = await User.findOne({
-            emailId: data.emailId
+            emailId: data.emailId,
         });
 
         if (existingUser) {
@@ -30,11 +30,19 @@ authRouter.post("/signUp", async (req, res) => {
         // Create a new User document
         const user = new User(data);
 
-        // Hash the password automatically using pre("save")
+        // Save user (password gets hashed through pre-save middleware)
         await user.save();
 
-        return res.status(201).send("Signup successful");
+        // Generate JWT
+        const token = user.getJWT();
 
+        // Store JWT in HTTP-only cookie
+        res.cookie("token", token, cookieOptions);
+
+        return res.status(201).json({
+            message: "Signup successful",
+            data: user,
+        });
     } catch (err) {
         return res.status(400).send("ERROR: " + err.message);
     }
